@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vity - Senin Reçeten</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- TASARIM (Öncekiyle Aynı) --- */
+        :root {
+            --brand-color: #4834D4;
+            --bg-color: #FFFFFF;
+            --text-dark: #1A1A1A;
+            --green-success: #27ae60;
+            --gray-light: #F9F9F9;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            color: var(--text-dark);
+        }
+
+        .navbar {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            padding: 0 5%;
+            border-bottom: 1px solid #eee;
+        }
+
+        .logo { font-size: 1.8rem; font-weight: 700; color: var(--brand-color); text-decoration: none; letter-spacing: -1px; }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 40px;
+        }
+
+        @media (min-width: 900px) { .container { grid-template-columns: 1.8fr 1.2fr; } }
+
+        .header-section h1 { font-family: 'Playfair Display', serif; font-size: 2.2rem; margin-bottom: 10px; }
+        .header-section p { color: #666; line-height: 1.6; margin-bottom: 30px; }
+
+        /* Vitamin Kartı */
+        .vitamin-card {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            transition: 0.2s;
+            opacity: 0; /* Animasyon için gizli başla */
+            animation: slideIn 0.5s forwards;
+        }
+
+        .vitamin-card:hover { border-color: var(--brand-color); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+
+        .icon-box {
+            width: 50px; height: 50px; background: #F4F2FF; color: var(--brand-color);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        }
+
+        .card-content h3 { margin: 0 0 5px 0; font-size: 1.1rem; }
+        .card-content p { margin: 0 0 8px 0; color: #666; font-size: 0.9rem; line-height: 1.4; }
+        
+        .tag {
+            background: #E8F5E9; color: var(--green-success); padding: 4px 8px;
+            border-radius: 4px; font-size: 0.75rem; font-weight: 600; display: inline-block;
+        }
+
+        /* Sağ Taraf */
+        .summary-wrapper { position: sticky; top: 20px; }
+        .summary-card { background: var(--gray-light); padding: 30px; border-radius: 20px; text-align: center; }
+        .product-image { width: 100%; max-width: 250px; height: auto; margin-bottom: 20px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.05)); }
+        
+        .price-tag { font-size: 2rem; font-weight: 700; margin: 10px 0; }
+        .price-tag span { font-size: 1rem; font-weight: 400; color: #666; }
+
+        .btn-checkout {
+            background-color: var(--brand-color); color: #fff; width: 100%; padding: 16px;
+            border: none; border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 15px; transition: 0.3s;
+        }
+        .btn-checkout:hover { background-color: #3a2aab; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">vity.</a>
+    </nav>
+
+    <div class="container">
+        <div class="left-col">
+            <div class="header-section">
+                <h1 id="userGreeting">Senin paketin hazır! 💊</h1>
+                <p>
+                    Verdiğin cevapları analiz ettik. Metabolizman, hedeflerin ve yaşam tarzın için 
+                    hazırladığımız kişiselleştirilmiş reçete aşağıdadır:
+                </p>
+            </div>
+
+            <div id="recommendationList"></div>
+        </div>
+
+        <div class="summary-wrapper">
+            <div class="summary-card">
+                <img src="image_abe280.jpg" alt="Vity Kutusu" class="product-image">
+                <h3>Aylık Vity Kutusu</h3>
+                <p style="color:#666; font-size:0.9rem;">30 Günlük • Kişiye Özel Paketler</p>
+                <div class="price-tag" id="totalPrice">₺0 <span>/ ay</span></div>
+                <button class="btn-checkout">Sepete Ekle</button>
+                <p style="font-size:0.8rem; color:#888; margin-top:10px;">🔒 Ücretsiz Kargo & İptal İmkanı</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Ürün Veritabanı
+        const products = {
+            magnesium: { name: "Magnezyum Bisglisinat", desc: "Kas krampları, yorgunluk ve uyku kalitesi için yüksek emilimli form.", tag: "Enerji & Kas", icon: "⚡", price: 250 },
+            b12: { name: "Vitamin B12 (Metilkobalamin)", desc: "Sinir sistemi, hafıza ve odaklanma için aktif form B12.", tag: "Beyin", icon: "🧠", price: 180 },
+            omega3: { name: "Saf Omega-3 (Balık Yağı)", desc: "Kalp sağlığı, göz ve beyin fonksiyonları için temel yağ asidi.", tag: "Kalp & Göz", icon: "🐟", price: 300 },
+            d3k2: { name: "Vitamin D3 + K2", desc: "Bağışıklık sistemi ve kemik sağlığı için güneş ışığı vitamini.", tag: "Bağışıklık", icon: "☀️", price: 150 },
+            multivitamin: { name: "Vity Daily Multi", desc: "Günlük beslenme açıklarını kapatmak için temel vitamin kompleksi.", tag: "Genel Sağlık", icon: "🥗", price: 220 },
+            rhodiola: { name: "Rhodiola Rosea", desc: "Stres yönetimi ve zihinsel yorgunluk için adaptojen bitki.", tag: "Stres", icon: "🌿", price: 280 },
+            c_vit: { name: "Lipozomal C Vitamini", desc: "Sigara kullanımı ve oksidatif strese karşı güçlü antioksidan.", tag: "Detoks", icon: "🍊", price: 200 },
+            biotin: { name: "Biotin & Çinko", desc: "Saç, cilt ve tırnak sağlığı için güzellik kompleksi.", tag: "Güzellik", icon: "✨", price: 210 }
+        };
+
+        // 2. Hafızadan Cevapları Oku
+        const answers = JSON.parse(localStorage.getItem('vity_answers'));
+
+        // Eğer cevap yoksa testi çözmeye gönder
+        if (!answers) {
+            window.location.href = 'quiz.html';
+        }
+
+        // İsim varsa başlığa yaz
+        if (answers.name) {
+            document.getElementById('userGreeting').innerText = `${answers.name}, paketin hazır! 🎉`;
+        }
+
+        // 3. Eczacı Algoritması (KİM NEYİ ALMALI?)
+        let selectedProducts = [];
+
+        // --- MANTIK BAŞLIYOR ---
+        
+        // HEDEF: Enerji ise -> Magnezyum
+        if (answers.goals && answers.goals.includes('energy')) {
+            selectedProducts.push('magnesium');
+        }
+
+        // HEDEF: Odaklanma veya BESLENME: Vegan/Vejetaryen ise -> B12
+        if ((answers.goals && answers.goals.includes('focus')) || 
+            answers.diet === 'vegan' || answers.diet === 'vegetarian') {
+            if (!selectedProducts.includes('b12')) selectedProducts.push('b12');
+        }
+
+        // BESLENME: Balık az yiyorsa -> Omega 3
+        if (answers.fish === 'low' || answers.fish === 'medium') {
+            selectedProducts.push('omega3');
+        }
+
+        // YAŞAM: Güneş az ise -> D Vitamini
+        if (answers.sun === 'low') {
+            selectedProducts.push('d3k2');
+        }
+
+        // YAŞAM: Sigara varsa -> C Vitamini
+        if (answers.smoke === 'yes') {
+            selectedProducts.push('c_vit');
+        }
+
+        // HEDEF: Stres -> Rhodiola
+        if (answers.goals && answers.goals.includes('sleep')) {
+            selectedProducts.push('rhodiola');
+        }
+
+        // HEDEF: Güzellik -> Biotin
+        if (answers.goals && answers.goals.includes('beauty')) {
+            selectedProducts.push('biotin');
+        }
+
+        // Eğer kişi çok sağlıklıysa ve listesi boş kaldıysa -> Multivitamin ekle
+        if (selectedProducts.length === 0) {
+            selectedProducts.push('multivitamin');
+        }
+        
+        // Listenin çok şişmemesi için max 5 ürün (Opsiyonel)
+        selectedProducts = selectedProducts.slice(0, 5);
+
+        // -----------------------
+
+        // 4. Ekrana Yazdırma (Render)
+        const listContainer = document.getElementById('recommendationList');
+        let totalPrice = 0;
+
+        selectedProducts.forEach((key, index) => {
+            const product = products[key];
+            totalPrice += product.price;
+
+            // HTML Kartını Oluştur
+            const cardHTML = `
+                <div class="vitamin-card" style="animation-delay: ${index * 0.1}s">
+                    <div class="icon-box">${product.icon}</div>
+                    <div class="card-content">
+                        <h3>${product.name}</h3>
+                        <p>${product.desc}</p>
+                        <span class="tag">${product.tag}</span>
+                    </div>
+                    <div style="margin-left:auto; font-weight:bold; color:#444;">
+                        ₺${product.price}
+                    </div>
+                </div>
+            `;
+            listContainer.innerHTML += cardHTML;
+        });
+
+        // Toplam Fiyatı Güncelle
+        document.getElementById('totalPrice').innerHTML = `₺${totalPrice} <span>/ ay</span>`;
+
+    </script>
+</body>
+</html>

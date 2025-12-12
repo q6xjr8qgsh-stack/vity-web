@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vity - Sağlık Analizi</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- TASARIM AYARLARI --- */
+        :root {
+            --brand-color: #4834D4; /* Vity Moru */
+            --brand-light: #F0EEFA; 
+            --text-dark: #1A1A1A;
+            --gray: #e0e0e0;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: #FFFFFF;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            color: var(--text-dark);
+            overflow: hidden; /* Kaydırmayı engelle */
+        }
+
+        /* Üst Bar */
+        .quiz-header {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--brand-color);
+            text-decoration: none;
+        }
+
+        .close-btn {
+            text-decoration: none;
+            color: #999;
+            font-size: 2rem;
+            line-height: 1;
+            transition: 0.3s;
+        }
+        .close-btn:hover { color: var(--text-dark); }
+
+        /* İlerleme Çubuğu */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background-color: #f5f5f5;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--brand-color);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* Soru Alanı */
+        .quiz-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            max-width: 700px;
+            margin: 0 auto;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+            width: 100%;
+        }
+
+        h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            margin-bottom: 40px;
+            line-height: 1.3;
+        }
+
+        /* Inputlar */
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px;
+            font-size: 1.5rem;
+            border: none;
+            border-bottom: 2px solid var(--gray);
+            outline: none;
+            text-align: center;
+            font-family: 'DM Sans', sans-serif;
+            transition: 0.3s;
+            background: transparent;
+        }
+
+        input:focus { border-bottom-color: var(--brand-color); }
+
+        /* Seçenek Kartları */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            width: 100%;
+        }
+        
+        @media (min-width: 600px) {
+            .options-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        .option-card {
+            background: #fff;
+            border: 2px solid #f0f0f0;
+            padding: 20px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .option-card:hover {
+            border-color: var(--brand-color);
+            background-color: var(--brand-light);
+        }
+
+        .option-card.selected {
+            border-color: var(--brand-color);
+            background-color: var(--brand-color);
+            color: #fff;
+            box-shadow: 0 5px 15px rgba(72, 52, 212, 0.3);
+        }
+
+        /* Alt Navigasyon */
+        .footer-nav {
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .btn-nav {
+            padding: 15px 35px;
+            border-radius: 50px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-back {
+            background: transparent;
+            color: #999;
+        }
+        .btn-back:hover { color: var(--text-dark); background: #f5f5f5; }
+
+        .btn-next {
+            background-color: var(--brand-color);
+            color: white;
+            min-width: 120px;
+        }
+        
+        .btn-next:disabled {
+            background-color: #e0e0e0;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* Animasyonlar */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="quiz-header">
+        <a href="index.html" class="logo">vity.</a>
+        <a href="index.html" class="close-btn">×</a>
+    </div>
+
+    <div class="quiz-container" id="quizContainer">
+        </div>
+
+    <div class="footer-nav">
+        <button class="btn-nav btn-back" id="prevBtn" onclick="prevStep()">Geri</button>
+        <button class="btn-nav btn-next" id="nextBtn" onclick="nextStep()" disabled>Devam Et</button>
+    </div>
+
+    <script>
+        // --- 1. SORU VERİTABANI ---
+        const questions = [
+            // Kişisel Bilgiler
+            {
+                id: 'name',
+                type: 'input',
+                question: "Merhaba! 👋 Seni daha yakından tanıyalım. Adın nedir?",
+                placeholder: "Adını buraya yaz..."
+            },
+            {
+                id: 'gender',
+                type: 'single',
+                question: "Biyolojik cinsiyetin nedir?",
+                options: [
+                    { label: "Kadın 👩", value: "female" },
+                    { label: "Erkek 👨", value: "male" }
+                ]
+            },
+            // MANTIK: Bu soru sadece KADIN seçilirse gelir
+            {
+                id: 'pregnancy',
+                type: 'single',
+                condition: { key: 'gender', value: 'female' }, 
+                question: "Şu an hamilelik veya emzirme durumun var mı?",
+                options: [
+                    { label: "Evet, hamileyim 🤰", value: "pregnant" },
+                    { label: "Evet, emziriyorum 🤱", value: "breastfeeding" },
+                    { label: "Hayır", value: "none" }
+                ]
+            },
+            {
+                id: 'age',
+                type: 'number',
+                question: "Kaç yaşındasın?",
+                placeholder: "Örn: 24"
+            },
+            
+            // Hedefler
+            {
+                id: 'goals',
+                type: 'multi',
+                question: "Öncelikli sağlık hedeflerin neler? (En fazla 3 tane)",
+                options: [
+                    { label: "Enerji ve Canlılık ⚡", value: "energy" },
+                    { label: "Bağışıklık Sistemi 🛡️", value: "immunity" },
+                    { label: "Stres ve Uyku 🌙", value: "sleep" },
+                    { label: "Güzellik (Saç/Cilt) ✨", value: "beauty" },
+                    { label: "Sindirim 🌿", value: "digestion" },
+                    { label: "Odaklanma 🧠", value: "focus" }
+                ]
+            },
+
+            // Yaşam Tarzı
+            {
+                id: 'diet',
+                type: 'single',
+                question: "Beslenme düzenin nasıl?",
+                options: [
+                    { label: "Her şeyi yerim 🥩", value: "omnivore" },
+                    { label: "Vejetaryenim (Et yok) 🥗", value: "vegetarian" },
+                    { label: "Veganım (Hayvansal yok) 🌱", value: "vegan" }
+                ]
+            },
+             {
+                id: 'fish',
+                type: 'single',
+                question: "Haftada kaç kez yağlı balık (somon vb.) yersin?",
+                options: [
+                    { label: "Hiç / Nadiren", value: "low" },
+                    { label: "Haftada 1-2", value: "medium" },
+                    { label: "Haftada 3+", value: "high" }
+                ]
+            },
+            {
+                id: 'veggie',
+                type: 'single',
+                question: "Günde ne kadar taze meyve/sebze tüketirsin?",
+                options: [
+                    { label: "Yetersiz / Çok az", value: "low" },
+                    { label: "Günde 1-2 porsiyon", value: "medium" },
+                    { label: "Bol bol tüketirim 🍎", value: "high" }
+                ]
+            },
+            {
+                id: 'sun',
+                type: 'single',
+                question: "Güneş ışığından yeterince faydalanabiliyor musun?",
+                options: [
+                    { label: "Evet, sık sık dışarıdayım ☀️", value: "high" },
+                    { label: "Hayır, genelde kapalı ortamdayım 🏢", value: "low" }
+                ]
+            },
+            {
+                id: 'smoke',
+                type: 'single',
+                question: "Sigara kullanıyor musun?",
+                options: [
+                    { label: "Evet 🚬", value: "yes" },
+                    { label: "Hayır", value: "no" }
+                ]
+            },
+
+            // Eczacı Kontrolü
+            {
+                id: 'medication',
+                type: 'single',
+                question: "Düzenli kullandığın bir ilaç var mı?",
+                options: [
+                    { label: "Evet 💊", value: "yes" },
+                    { label: "Hayır", value: "no" }
+                ]
+            },
+            {
+                id: 'allergy',
+                type: 'single',
+                question: "Bilinen bir gıda veya ilaç alerjin var mı?",
+                options: [
+                    { label: "Evet ⚠️", value: "yes" },
+                    { label: "Hayır", value: "no" }
+                ]
+            }
+        ];
+
+        // --- 2. DEĞİŞKENLER ---
+        let currentStep = 0;
+        let answers = {}; // Cevapları burada saklıyoruz
+
+        // --- 3. BAŞLATMA ---
+        window.onload = () => {
+            renderQuestion();
+            updateProgress();
+        };
+
+        // --- 4. SORUYU EKRANA BASMA ---
+        function renderQuestion() {
+            const container = document.getElementById('quizContainer');
+            const q = questions[currentStep];
+            
+            // Başlık
+            let html = `<h2>${q.question}</h2>`;
+
+            // Soru Tiplerine Göre Input Oluşturma
+            if (q.type === 'input') {
+                const val = answers[q.id] || '';
+                html += `<input type="text" value="${val}" placeholder="${q.placeholder}" oninput="handleInput(this.value)" autofocus>`;
+            } 
+            else if (q.type === 'number') {
+                const val = answers[q.id] || '';
+                html += `<input type="number" value="${val}" placeholder="${q.placeholder}" oninput="handleInput(this.value)" autofocus>`;
+            } 
+            else if (q.type === 'single') {
+                html += `<div class="options-grid">`;
+                q.options.forEach(opt => {
+                    const isSelected = answers[q.id] === opt.value ? 'selected' : '';
+                    html += `<div class="option-card ${isSelected}" onclick="selectOption('${q.id}', '${opt.value}', this)">${opt.label}</div>`;
+                });
+                html += `</div>`;
+            }
+            else if (q.type === 'multi') {
+                html += `<div class="options-grid">`;
+                q.options.forEach(opt => {
+                    let isSelected = '';
+                    if (answers[q.id] && answers[q.id].includes(opt.value)) isSelected = 'selected';
+                    html += `<div class="option-card ${isSelected}" onclick="toggleOption('${q.id}', '${opt.value}', this)">${opt.label}</div>`;
+                });
+                html += `</div>`;
+                html += `<p style="margin-top:20px; color:#888;">Birden fazla seçebilirsin.</p>`;
+            }
+
+            container.innerHTML = html;
+            
+            // Buton Durumu Kontrolü
+            checkButtonState();
+
+            // Geri butonu ilk soruda gizli
+            document.getElementById('prevBtn').style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+        }
+
+        // --- 5. CEVAPLAMA FONKSİYONLARI ---
+        
+        function handleInput(val) {
+            if(val.trim().length > 0) {
+                answers[questions[currentStep].id] = val;
+            } else {
+                delete answers[questions[currentStep].id];
+            }
+            checkButtonState();
+        }
+
+        function selectOption(id, value, el) {
+            answers[id] = value;
+            renderQuestion(); 
+            setTimeout(nextStep, 250); // Hızlıca diğer soruya geç
+        }
+
+        function toggleOption(id, value, el) {
+            if (!answers[id]) answers[id] = [];
+            
+            const idx = answers[id].indexOf(value);
+            if (idx > -1) {
+                answers[id].splice(idx, 1); 
+            } else {
+                if (answers[id].length < 3) { 
+                    answers[id].push(value); 
+                }
+            }
+            renderQuestion(); 
+            checkButtonState();
+        }
+
+        function checkButtonState() {
+            const q = questions[currentStep];
+            const val = answers[q.id];
+            const nextBtn = document.getElementById('nextBtn');
+            
+            let isValid = false;
+            if (Array.isArray(val)) {
+                isValid = val.length > 0;
+            } else {
+                isValid = val && val.toString().trim() !== '';
+            }
+
+            nextBtn.disabled = !isValid;
+        }
+
+        // --- 6. İLERİ / GERİ MANTIĞI ---
+
+        function nextStep() {
+            let nextIdx = currentStep + 1;
+
+            // Koşul Kontrolü (Atlama Mantığı)
+            while (nextIdx < questions.length) {
+                const q = questions[nextIdx];
+                if (q.condition) {
+                    if (answers[q.condition.key] !== q.condition.value) {
+                        nextIdx++;
+                        continue;
+                    }
+                }
+                break;
+            }
+
+            if (nextIdx >= questions.length) {
+                finishQuiz();
+            } else {
+                currentStep = nextIdx;
+                renderQuestion();
+                updateProgress();
+            }
+        }
+
+        function prevStep() {
+            let prevIdx = currentStep - 1;
+
+            while (prevIdx >= 0) {
+                const q = questions[prevIdx];
+                if (q.condition) {
+                    if (answers[q.condition.key] !== q.condition.value) {
+                        prevIdx--;
+                        continue;
+                    }
+                }
+                break;
+            }
+
+            currentStep = prevIdx;
+            renderQuestion();
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const percent = ((currentStep) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+
+        // --- 7. BİTİŞ (Veriyi Kaydet ve Yönlendir) ---
+        function finishQuiz() {
+            // ÖNEMLİ: Cevapları tarayıcıya kaydet
+            localStorage.setItem('vity_answers', JSON.stringify(answers));
+
+            const container = document.getElementById('quizContainer');
+            const name = answers['name'] || 'Senin';
+            
+            container.innerHTML = `
+                <div style="font-size: 4rem; margin-bottom: 20px;">💊</div>
+                <h2>Analiz Tamamlandı!</h2>
+                <p style="font-size:1.2rem; color:#666;">
+                    Teşekkürler ${name}.<br>
+                    Yapay zeka cevaplarını işliyor ve sana özel paketi hazırlıyor...
+                </p>
+                <br>
+                <p>Lütfen bekleyin...</p>
+            `;
+            
+            document.querySelector('.footer-nav').style.display = 'none';
+            document.getElementById('progressBar').style.width = '100%';
+
+            // 2.5 Saniye sonra SONUÇ sayfasına yönlendir
+            setTimeout(() => {
+                window.location.href = 'sonuc.html';
+            }, 2500);
+        }
+
+    </script>
+</body>
+</html>
